@@ -79,6 +79,11 @@
   "controlify.gui.open_issue_tracker": "Open Issue Tracker",
   "controlify.gui.copy_debug_dump": "Copy Debug Dump To Clipboard",
   "controlify.gui.copy_debug_dump.tooltip": "Copies a Controlify debug dump to your clipboard. You may be asked to use this if you are seeking support.",
+  "controlify.gui.controller_selection.global": "Controller Selection",
+  "controlify.gui.auto_switch_controllers": "Auto-Switch Controllers",
+  "controlify.gui.auto_switch_controllers.tooltip": "Automatically switches focus to a controller when input is detected. Disable this to lock input to the current controller.",
+  "controlify.gui.preferred_controller": "Preferred Controller",
+  "controlify.gui.preferred_controller.tooltip": "The controller that will be selected on startup and reconnection when auto-switching is disabled. Leave blank to use the first connected controller.",
 
   "controlify.gui.not_supported": "Your controller may not support %s.",
   "controlify.gui.new_options": "New This Update",

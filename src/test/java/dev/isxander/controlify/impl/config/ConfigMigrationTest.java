@@ -181,6 +181,40 @@ class ConfigMigrationTest {
 		assertEquals("controlify:dualsense", fixedDevices.getAsJsonObject("dualsense").get("controller_type").getAsString());
 	}
 
+	@Test
+	void upstreamSharedConfigGainsControllerSelectionDefaults() throws IOException {
+		JsonObject shared = new JsonObject();
+		shared.add("global", new JsonObject());
+		Dynamic<?> fixed = ControlifyDataFixer.createFixer(defaults()).update(
+				ControlifyTypeReferences.SHARED_CONFIG,
+				new Dynamic<>(JsonOps.INSTANCE, shared),
+				15,
+				ControlifyDataFixer.CURRENT_VERSION
+		);
+		JsonObject global = ((JsonObject) fixed.getValue()).getAsJsonObject("global");
+		assertTrue(global.get("auto_switch_controllers").getAsBoolean());
+		assertEquals("", global.get("preferred_controller_uid").getAsString());
+	}
+
+	@Test
+	void forkSharedConfigKeepsManualControllerSelection() throws IOException {
+		JsonObject shared = new JsonObject();
+		JsonObject global = new JsonObject();
+		global.addProperty("auto_switch_controllers", false);
+		global.addProperty("preferred_controller_uid", "controller-two");
+		shared.add("global", global);
+		Dynamic<?> fixed = ControlifyDataFixer.createFixer(defaults()).update(
+				ControlifyTypeReferences.SHARED_CONFIG,
+				new Dynamic<>(JsonOps.INSTANCE, shared),
+				9,
+				ControlifyDataFixer.CURRENT_VERSION
+		);
+		JsonObject fixedGlobal = ((JsonObject) fixed.getValue()).getAsJsonObject("global");
+		assertFalse(fixedGlobal.get("auto_switch_controllers").getAsBoolean());
+		assertEquals("controller-two", fixedGlobal.get("preferred_controller_uid").getAsString());
+		assertTrue(fixedGlobal.has("initialise_steam_api"));
+	}
+
 	private static ActionBinding single(String path) {
 		return ActionBinding.of(new LogicalInput.Single(id(path)));
 	}

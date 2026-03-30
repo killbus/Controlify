@@ -35,6 +35,8 @@ public class GlobalSettings {
 	public boolean showSplitscreenAd;
 	public int preferredProfile;
 	public boolean initialiseSteamApi;
+	public boolean autoSwitchControllers;
+	public String preferredControllerUid;
 
 	private GlobalSettings() {
 		this.virtualMouseScreens = Sets.newHashSet(
@@ -52,6 +54,8 @@ public class GlobalSettings {
 		this.showSplitscreenAd = true;
 		this.preferredProfile = 0;
 		this.initialiseSteamApi = true;
+		this.autoSwitchControllers = true;
+		this.preferredControllerUid = "";
 	}
 
 	public GlobalSettings(
@@ -67,7 +71,9 @@ public class GlobalSettings {
 			Set<String> seenServers,
 			boolean showSplitscreenAd,
 			int preferredProfile,
-			boolean initialiseSteamApi
+			boolean initialiseSteamApi,
+			boolean autoSwitchControllers,
+			String preferredControllerUid
 	) {
 		this.virtualMouseScreens = new HashSet<>(virtualMouseScreens);
 		this.mixedInput = mixedInput;
@@ -82,6 +88,8 @@ public class GlobalSettings {
 		this.showSplitscreenAd = showSplitscreenAd;
 		this.preferredProfile = Math.max(0, preferredProfile);
 		this.initialiseSteamApi = initialiseSteamApi;
+		this.autoSwitchControllers = autoSwitchControllers;
+		this.preferredControllerUid = preferredControllerUid;
 	}
 
 	public boolean shouldUseKeyboardMovement() {
@@ -128,7 +136,9 @@ public class GlobalSettings {
 				Set.copyOf(dto.seenServers()),
 				dto.showSplitscreenAd(),
 				dto.preferredProfile(),
-				dto.initialiseSteamApi()
+				dto.initialiseSteamApi(),
+				dto.autoSwitchControllers(),
+				dto.preferredControllerUid()
 		);
 	}
 
@@ -149,7 +159,9 @@ public class GlobalSettings {
 				List.copyOf(seenServers),
 				showSplitscreenAd,
 				preferredProfile,
-				initialiseSteamApi
+				initialiseSteamApi,
+				autoSwitchControllers,
+				preferredControllerUid
 		);
 	}
 }

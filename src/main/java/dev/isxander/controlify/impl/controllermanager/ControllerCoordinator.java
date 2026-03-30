@@ -13,6 +13,7 @@ import dev.isxander.controlify.impl.Controlify;
 import dev.isxander.controlify.impl.action.ActionLayer;
 import dev.isxander.controlify.impl.action.ActionLayerRegistryImpl;
 import dev.isxander.controlify.impl.config.ConfigManager;
+import dev.isxander.controlify.impl.config.settings.GlobalSettings;
 import dev.isxander.controlify.impl.config.settings.device.DeviceSettings;
 import dev.isxander.controlify.impl.controller.ControllerImpl;
 import dev.isxander.controlify.impl.controller.ControllerInfo;
@@ -153,6 +154,7 @@ public class ControllerCoordinator implements AutoCloseable {
 		}
 
 		if (!outOfFocus && this.config.getActiveProfile().controllerUid == null
+				&& this.config.getSettings().globalSettings().autoSwitchControllers
 				&& !this.controllersWithInput.contains(this.currentController)) {
 			// The active controller wins regardless of the order of events within the poll.
 			this.controllersWithInput.stream().findFirst().ifPresent(controller -> wrapControllerError(
@@ -199,8 +201,13 @@ public class ControllerCoordinator implements AutoCloseable {
 
 	public void applyControllerSelection(boolean changeInputMode) {
 		String selectedUid = this.config.getActiveProfile().controllerUid;
+		GlobalSettings globalSettings = this.config.getSettings().globalSettings();
+		if (selectedUid == null && !globalSettings.autoSwitchControllers && !globalSettings.preferredControllerUid.isEmpty()) {
+			selectedUid = globalSettings.preferredControllerUid;
+		}
+		String preferredUid = selectedUid;
 		ControllerImpl selected = this.controllerManager.getAllControllers().stream()
-				.filter(controller -> selectedUid == null || selectedUid.equals(controller.uid()))
+				.filter(controller -> preferredUid == null || preferredUid.equals(controller.uid()))
 				.findFirst().orElse(null);
 		this.setCurrentController(selected, changeInputMode);
 	}
@@ -262,7 +269,12 @@ public class ControllerCoordinator implements AutoCloseable {
 		}
 
 		String selectedUid = this.config.getActiveProfile().controllerUid;
-		if (selectedUid == null || selectedUid.equals(controller.uid())) {
+		GlobalSettings globalSettings = this.config.getSettings().globalSettings();
+		if (selectedUid == null) {
+			if (globalSettings.autoSwitchControllers || controller.uid().equals(globalSettings.preferredControllerUid)) {
+				this.setCurrentController(controller, true);
+			}
+		} else if (selectedUid.equals(controller.uid())) {
 			this.setCurrentController(controller, true);
 		}
 

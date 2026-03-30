@@ -25,7 +25,9 @@ public record GlobalConfig(
 		List<String> seenServers,
 		boolean showSplitscreenAd,
 		int preferredProfile,
-		boolean initialiseSteamApi
+		boolean initialiseSteamApi,
+		boolean autoSwitchControllers,
+		String preferredControllerUid
 ) {
 	public static final Codec<GlobalConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.list(Codec.STRING).fieldOf("virtual_mouse_screens").forGetter(GlobalConfig::virtualMouseScreens),
@@ -40,6 +42,8 @@ public record GlobalConfig(
 			Codec.list(Codec.STRING).fieldOf("seen_servers").forGetter(GlobalConfig::seenServers),
 			Codec.BOOL.fieldOf("show_splitscreen_ad").forGetter(GlobalConfig::showSplitscreenAd),
 			Codec.INT.optionalFieldOf("preferred_profile", 0).forGetter(GlobalConfig::preferredProfile),
-			Codec.BOOL.fieldOf("initialise_steam_api").forGetter(GlobalConfig::initialiseSteamApi)
+			Codec.BOOL.fieldOf("initialise_steam_api").forGetter(GlobalConfig::initialiseSteamApi),
+			Codec.BOOL.fieldOf("auto_switch_controllers").forGetter(GlobalConfig::autoSwitchControllers),
+			Codec.STRING.fieldOf("preferred_controller_uid").forGetter(GlobalConfig::preferredControllerUid)
 	).apply(instance, GlobalConfig::new));
 }

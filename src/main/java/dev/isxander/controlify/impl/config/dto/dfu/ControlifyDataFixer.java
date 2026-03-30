@@ -13,7 +13,7 @@ import dev.isxander.controlify.impl.config.settings.GlobalSettings;
 import dev.isxander.controlify.impl.config.settings.profile.ProfileSettings;
 
 public final class ControlifyDataFixer {
-	public static final int CURRENT_VERSION = 15;
+	public static final int CURRENT_VERSION = 16;
 
 	public static DataFixer getFixer() {
 		return ProductionFixerHolder.FIXER;
@@ -77,6 +77,9 @@ public final class ControlifyDataFixer {
 		builder.addFixer(new BindingListsFix(v15));
 		builder.addFixer(new GyroReworkFix(v15));
 		builder.addFixer(new XboxControllerTypeFix(v15));
+
+		var v16 = builder.addSchema(16, ControlifySchemas.V16::new);
+		builder.addFixer(new AddAutoSwitchControllersFix(v16, globalDefaults));
 
 		return builder.build().fixer();
 	}
