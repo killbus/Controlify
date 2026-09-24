@@ -45,10 +45,12 @@ public class OptionListWidgetBehaviour implements ElementBehaviour {
 			if (nextGroup.isExpanded()) {
 				var childEntries = ((GroupSeparatorEntryAccessor) nextGroup).getChildEntries();
 				if (!childEntries.isEmpty()) {
-					var childEntry = childEntries.get(0);
-					var buttonWithinChild = childEntry.children().get(0);
-					optionList.setFocused(childEntries.get(0));
-					childEntry.setFocused(buttonWithinChild);
+					var childEntry = childEntries.stream().filter(entry -> !entry.children().isEmpty()).findFirst()
+							.orElse(childEntries.get(0));
+					optionList.setFocused(childEntry);
+					if (!childEntry.children().isEmpty()) {
+						childEntry.setFocused(childEntry.children().get(0));
+					}
 				} else {
 					optionList.setFocused(nextGroup);
 				}
