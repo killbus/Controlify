@@ -45,8 +45,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import static dev.isxander.sdl.SdlAudio.*;
 import static dev.isxander.sdl.SdlGamepad.SDL_SENSOR_ACCEL;
@@ -488,19 +486,8 @@ public abstract class SDLCommonDriver<SdlController> implements Driver {
 
 		String uid = CUtil.createUIDFromBytes(bytes.toArray(new byte[0][]));
 
-		// pick the first suffix not already in use, so removing a middle duplicate and
-		// reconnecting cannot collide with a controller that is still connected
-		Set<String> usedUids = Controlify.instance().getControllerManager().orElseThrow()
-				.getAllControllers()
-				.stream()
-				.map(ControllerImpl::uid)
-				.collect(Collectors.toSet());
-		String candidate = uid;
-		for (int suffix = 1; usedUids.contains(candidate); suffix++) {
-			candidate = uid + "-" + suffix;
-		}
-
-		return candidate;
+		return ControllerUidAllocator.allocate(uid, Controlify.instance().getControllerManager().orElseThrow()
+				.getAllControllers().stream().map(ControllerImpl::uid).toList());
 	}
 
 	protected boolean isBluetooth() {

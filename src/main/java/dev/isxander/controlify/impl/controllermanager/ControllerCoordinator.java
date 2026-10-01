@@ -202,14 +202,9 @@ public class ControllerCoordinator implements AutoCloseable {
 	public void applyControllerSelection(boolean changeInputMode) {
 		String selectedUid = this.config.getActiveProfile().controllerUid;
 		GlobalSettings globalSettings = this.config.getSettings().globalSettings();
-		if (selectedUid == null && !globalSettings.autoSwitchControllers && !globalSettings.preferredControllerUid.isEmpty()) {
-			selectedUid = globalSettings.preferredControllerUid;
-		}
-		String preferredUid = selectedUid;
-		ControllerImpl selected = this.controllerManager.getAllControllers().stream()
-				.filter(controller -> preferredUid == null || preferredUid.equals(controller.uid()))
-				.findFirst().orElse(null);
-		this.setCurrentController(selected, changeInputMode);
+		var selected = ControllerSelection.resolve(this.controllerManager.getAllControllers(), ControllerImpl::uid,
+				selectedUid, globalSettings.autoSwitchControllers, globalSettings.preferredControllerUid);
+		this.setCurrentController(selected.orElse(null), changeInputMode);
 	}
 
 	/// Recreates type-dependent drivers and components through the normal remove/add lifecycle.
@@ -270,11 +265,8 @@ public class ControllerCoordinator implements AutoCloseable {
 
 		String selectedUid = this.config.getActiveProfile().controllerUid;
 		GlobalSettings globalSettings = this.config.getSettings().globalSettings();
-		if (selectedUid == null) {
-			if (globalSettings.autoSwitchControllers || controller.uid().equals(globalSettings.preferredControllerUid)) {
-				this.setCurrentController(controller, true);
-			}
-		} else if (selectedUid.equals(controller.uid())) {
+		if (ControllerSelection.acceptsConnection(controller.uid(), selectedUid,
+				globalSettings.autoSwitchControllers, globalSettings.preferredControllerUid)) {
 			this.setCurrentController(controller, true);
 		}
 
@@ -331,11 +323,11 @@ public class ControllerCoordinator implements AutoCloseable {
 			return;
 		}
 		if (this.currentController == controller) {
-			ControllerImpl fallback = this.config.getActiveProfile().controllerUid == null
-					? this.controllerManager.getAllControllers().stream()
-							.filter(candidate -> candidate != controller).findFirst().orElse(null)
-					: null;
-			this.setCurrentController(fallback, true);
+			GlobalSettings settings = this.config.getSettings().globalSettings();
+			var selected = ControllerSelection.afterDisconnect(this.controllerManager.getAllControllers(),
+					ControllerImpl::uid, this.config.getActiveProfile().controllerUid,
+					settings.autoSwitchControllers, settings.preferredControllerUid);
+			this.setCurrentController(selected.orElse(null), true);
 		}
 		MinecraftUtil.sendToast(
 				Component.translatable("controlify.toast.controller_disconnected.title"),

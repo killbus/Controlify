@@ -506,7 +506,8 @@ public class Controlify implements ControlifyApi {
 		lastInputSwitchTime = Blaze3D.getTime();
 
 		if (!minecraft.mouseHandler.isMouseGrabbed()) {
-			if (newInputMode == InputMode.KEYBOARD_MOUSE && ScreenRuntime.virtualMouse().map(mouse -> mouse.isEnabled()).orElse(false)) {
+			if (newInputMode == InputMode.KEYBOARD_MOUSE && this.minecraft.isWindowActive()
+					&& ScreenRuntime.virtualMouse().map(mouse -> mouse.isEnabled()).orElse(false)) {
 				moveCursorToVirtualMouse();
 			}
 			hideMouse(newInputMode.isController(), true);
