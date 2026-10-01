@@ -26,9 +26,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.stream.Collectors;
 
 public class SDLControllerBackend extends ControllerBackend {
 	private final Sdl sdl;
@@ -104,10 +108,30 @@ public class SDLControllerBackend extends ControllerBackend {
 	@Override
 	public void discoverControllers() {
 		this.logger.debugLog("Discovering controllers...");
+		this.reconcileControllers(false);
+	}
 
+	private void reconcileControllers(boolean hotplugged) {
 		SdlJoystickId[] joysticks = this.sdl.joystick().SDL_GetJoysticks();
+		List<ControllerBackendPolicy.Device> devices = Arrays.stream(joysticks)
+				.map(jid -> new ControllerBackendPolicy.Device(jid.value(),
+						this.sdl.joystick().SDL_GetJoystickVendorForID(jid) & 0xffff,
+						this.sdl.joystick().SDL_GetJoystickProductForID(jid) & 0xffff,
+						this.sdl.joystick().SDL_GetJoystickGUIDForID(jid).data()[14]))
+				.toList();
+		Set<Integer> selectedIds = ControllerBackendPolicy.select(devices).stream()
+				.map(ControllerBackendPolicy.Device::id).collect(Collectors.toSet());
+		for (ControllerImpl controller : List.copyOf(this.controllerManager.getAllControllers())) {
+			var ucid = (SDLUniqueControllerID) controller.info().ucid();
+			if (!selectedIds.contains(ucid.jid().value())) {
+				this.controllerManager.removeController(ucid);
+			}
+		}
 		for (SdlJoystickId jid : joysticks) {
-			this.tryCreateAndAddController(jid, false);
+			if (selectedIds.contains(jid.value())
+						&& this.controllerManager.getControllerByUcid(new SDLUniqueControllerID(jid)).isEmpty()) {
+				this.tryCreateAndAddController(jid, hotplugged);
+			}
 		}
 	}
 
@@ -157,15 +181,10 @@ public class SDLControllerBackend extends ControllerBackend {
 		this.controllerEventBus.emit(event);
 
 		switch (event) {
-			case SDLControllerEvent.JoyDevice(SdlJoystickId which, _, SDLControllerEvent.DeviceEvent.Type eventType)
-					when eventType == SDLControllerEvent.DeviceEvent.Type.ADDED -> {
-				this.tryCreateAndAddController(which, true);
-			}
-
-			case SDLControllerEvent.JoyDevice(SdlJoystickId which, _, SDLControllerEvent.DeviceEvent.Type type)
-					when type == SDLControllerEvent.DeviceEvent.Type.REMOVED -> {
-				this.controllerManager.getControllerByUcid(new SDLUniqueControllerID(which))
-						.ifPresent(controller -> this.controllerManager.removeController(controller.info().ucid()));
+			case SDLControllerEvent.JoyDevice(_, _, SDLControllerEvent.DeviceEvent.Type eventType)
+					when eventType == SDLControllerEvent.DeviceEvent.Type.ADDED
+							|| eventType == SDLControllerEvent.DeviceEvent.Type.REMOVED -> {
+				this.reconcileControllers(true);
 			}
 
 			default -> {}

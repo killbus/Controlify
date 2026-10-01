@@ -280,9 +280,11 @@ public class ControllerCoordinator implements AutoCloseable {
 						&& controller.bluetoothDevice().map(bt -> !bt.settings().dontShowWarning).orElse(false),
 				nextScreen -> new BluetoothWarningScreen(controller.bluetoothDevice().orElseThrow(), nextScreen));
 		if (hotplugged) {
-			MinecraftUtil.sendToast(
-					Component.translatable("controlify.toast.controller_connected.title"),
-					Component.translatable("controlify.toast.controller_connected.description", controller.name()), false);
+			if (this.currentController == controller) {
+				MinecraftUtil.sendToast(
+						Component.translatable("controlify.toast.controller_connected.title"),
+						Component.translatable("controlify.toast.controller_connected.detected", controller.name()), false);
+			}
 			this.config.saveIfDirty();
 		}
 		this.setupWizardManager.push(wizard);
@@ -328,10 +330,10 @@ public class ControllerCoordinator implements AutoCloseable {
 					ControllerImpl::uid, this.config.getActiveProfile().controllerUid,
 					settings.autoSwitchControllers, settings.preferredControllerUid);
 			this.setCurrentController(selected.orElse(null), true);
+			MinecraftUtil.sendToast(
+					Component.translatable("controlify.toast.controller_disconnected.title"),
+					Component.translatable("controlify.toast.controller_disconnected.description", controller.name()), false);
 		}
-		MinecraftUtil.sendToast(
-				Component.translatable("controlify.toast.controller_disconnected.title"),
-				Component.translatable("controlify.toast.controller_disconnected.description", controller.name()), false);
 		Events.CONTROLLER_DISCONNECTED.emit(new ControllerEvents.ControllerDisconnected(this.controlify, controller));
 	}
 
