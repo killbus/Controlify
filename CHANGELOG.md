@@ -13,6 +13,7 @@ This version has the following targets:
 
 ## Bug fixes
 
+- Fixed background window dragging the shared desktop cursor when grabbing or releasing the mouse
 - Fixed the on-screen keyboard's Enter shortcut doing nothing, because it was bound to the pause action, which can't fire while a screen is open
 - Fixed Controlify blocking mouse, keyboard and touch input on Android launchers that share SDL's event queue with the game, such as ZalithLauncher2 (#1028)
 - Fixed an invalid identifier in the FancyMenu compatibility action (#1026)
