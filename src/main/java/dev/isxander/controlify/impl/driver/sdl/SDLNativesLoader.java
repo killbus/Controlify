@@ -150,13 +150,10 @@ public class SDLNativesLoader {
 			LOGGER.warn("SDL3 NATIVE LIBRARY VERSION MISMATCH! Java bindings are targeting a different version of SDL3 than the loaded native library. This may cause issues.");
 		}
 
-		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT, "0");
-		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT_RAW, "0");
 		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "1");
 		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_ENHANCED_REPORTS, "1");
 		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAM, "1");
 		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_ROG_CHAKRAM, "1");
-		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
 		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_LINUX_DEADZONES, "1");
 
 		// Steam sets these if the game is launched via the client.
@@ -166,16 +163,46 @@ public class SDLNativesLoader {
 		// variable directly from the process environment, so unsetting it here bypasses the cache.
 		sdl.stdinc().SDL_unsetenv_unsafe("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD");
 
-		// initialise SDL with just joystick and gamecontroller subsystems
-		if (!sdl.init().SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS)) {
-			LOGGER.error("Failed to initialise SDL3: {}", sdl.error().SDL_GetError());
-			throw new RuntimeException("Failed to initialise SDL3: " + sdl.error().SDL_GetError());
-		}
+		startControllerSubsystems(sdl, Platform.current() == Platform.WINDOWS, WindowsGameInputFocus::enableBackgroundInput);
 
 		if (!sdl.init().SDL_InitSubSystem(SDL_INIT_AUDIO)) {
 			LOGGER.warn("Failed to initialise SDL3's audio subsystem, continuing without audio: {}", sdl.error().SDL_GetError());
 		}
 
 		LOGGER.log("Successfully initialised SDL subsystems");
+	}
+
+	@FunctionalInterface
+	interface BackgroundInputConfigurer {
+		void configure() throws Throwable;
+	}
+
+	static void startControllerSubsystems(Sdl sdl, boolean windows, BackgroundInputConfigurer backgroundInput) {
+		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT, "1");
+		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT_RAW, "0");
+		sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+		if (!sdl.init().SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS)) {
+			LOGGER.error("Failed to initialise SDL3: {}", sdl.error().SDL_GetError());
+			throw new RuntimeException("Failed to initialise SDL3: " + sdl.error().SDL_GetError());
+		}
+
+		if (windows) {
+			try {
+				// SDL's v0 GameInput backend omits this. Newer runtimes otherwise stop
+				// delivering input in the background, even with SDL's background hint set.
+				backgroundInput.configure();
+				LOGGER.log("Enabled GameInput background input; native controller identities remain available");
+			} catch (Throwable e) {
+				if (e instanceof VirtualMachineError fatal) throw fatal;
+				LOGGER.warn("Could not configure GameInput background input; falling back to other SDL backends. GameInput controller bindings will remain unavailable.", e);
+				// No controllers have been opened yet. Balance SDL_Init's joystick and
+				// gamepad references, then restart with the previous safe backend policy.
+				sdl.init().SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK);
+				sdl.hints().SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT, "0");
+				if (!sdl.init().SDL_InitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) {
+					throw new IllegalStateException("Failed to initialise fallback controller backends: " + sdl.error().SDL_GetError(), e);
+				}
+			}
+		}
 	}
 }
